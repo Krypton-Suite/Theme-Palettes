@@ -146,7 +146,11 @@ public partial class ExportBaseSchemeClass : KryptonForm
 
             string line = "    public override Color " + val + " ";
             int pad = braceCol - line.Length;
-            if (pad < 1) pad = 1;
+            if (pad < 1)
+            {
+                pad = 1;
+            }
+
             line += new string(' ', pad) + "{ get; set; } = " + expr + ";";
             sb.AppendLine(line);
         }

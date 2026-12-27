@@ -117,7 +117,10 @@ internal sealed class LiveColorPickerDialog : Cyotek.Windows.Forms.ColorPickerDi
                 return tb;
             }
             var child = FindHexTextBox(c);
-            if (child != null) return child;
+            if (child != null)
+            {
+                return child;
+            }
         }
         return null;
     }

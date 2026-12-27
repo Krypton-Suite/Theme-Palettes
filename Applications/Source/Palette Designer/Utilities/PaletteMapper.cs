@@ -209,7 +209,11 @@ public static partial class PaletteMapper
     /// </returns>
     public static IReadOnlyCollection<string> GetMissingEnums(PaletteBase palette, out Dictionary<string, string?> attemptedGrammar)
     {
-        if (palette == null) throw new ArgumentNullException(nameof(palette));
+        if (palette == null)
+        {
+            throw new ArgumentNullException(nameof(palette));
+        }
+
         attemptedGrammar = new Dictionary<string, string?>();
         var missing = new List<string>();
         foreach (SchemeBaseColors val in Enum.GetValues(typeof(SchemeBaseColors)))
@@ -401,7 +405,10 @@ public static partial class PaletteMapper
         if (pi != null)
         {
             var scheme = pi.GetValue(palette) as KryptonColorSchemeBase;
-            if (scheme != null) return scheme;
+            if (scheme != null)
+            {
+                return scheme;
+            }
         }
 
         // Some palettes keep a reference to a base palette that can expose the scheme
@@ -459,7 +466,11 @@ public static partial class PaletteMapper
 
     private static void BuildReversePathCache()
     {
-        if (_reversePathCache.Count > 0) return;
+        if (_reversePathCache.Count > 0)
+        {
+            return;
+        }
+
         foreach (var kv in PaletteMappingCache.Map)
         {
             if (Enum.TryParse<SchemeBaseColors>(kv.Key, out var e))
@@ -597,7 +608,10 @@ public static partial class PaletteMapper
     /// </returns>
     public static string? ResolvePath(PaletteBase palette, SchemeBaseColors enumVal)
     {
-        if (palette == null) throw new ArgumentNullException(nameof(palette));
+        if (palette == null)
+        {
+            throw new ArgumentNullException(nameof(palette));
+        }
 
         string name = enumVal.ToString();
 

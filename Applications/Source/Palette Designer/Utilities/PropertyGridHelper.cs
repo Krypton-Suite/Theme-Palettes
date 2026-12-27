@@ -47,7 +47,10 @@ public static class PropertyGridHelper
                                         .FirstOrDefault(mi => mi.Name == "OnPropertyValueChanged" &&
                                                         mi.GetParameters().Length == 2);
                         if (onChanged != null)
+                        {
                             onChanged.Invoke(gridView, new object[] { entry, true });
+                        }
+
                         break;
                     }
                 }

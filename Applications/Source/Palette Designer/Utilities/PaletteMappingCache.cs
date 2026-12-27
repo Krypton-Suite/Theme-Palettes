@@ -30,7 +30,10 @@ public static class PaletteMappingCache
 
     public static void Regenerate(PaletteBase palette)
     {
-        if (palette is null) throw new ArgumentNullException(nameof(palette));
+        if (palette is null)
+        {
+            throw new ArgumentNullException(nameof(palette));
+        }
 
         _map.Clear();
         foreach (SchemeBaseColors e in Enum.GetValues(typeof(SchemeBaseColors)))
@@ -57,9 +60,16 @@ public static class PaletteMappingCache
     {
         try
         {
-            if (!File.Exists(_cachePath)) return false;
+            if (!File.Exists(_cachePath))
+            {
+                return false;
+            }
+
             var doc = XDocument.Load(_cachePath);
-            if (doc.Root?.Attribute("version")?.Value != "1") return false;
+            if (doc.Root?.Attribute("version")?.Value != "1")
+            {
+                return false;
+            }
 
             _map.Clear();
             foreach (var el in doc.Root!.Elements("Entry"))
