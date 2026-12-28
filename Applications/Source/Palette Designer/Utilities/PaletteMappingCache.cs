@@ -32,7 +32,7 @@ public static class PaletteMappingCache
     {
         if (palette is null)
         {
-            throw new ArgumentNullException(nameof(palette));
+            KryptonThrowHelper.ThrowArgumentNullException(nameof(palette));
         }
 
         _map.Clear();

@@ -462,7 +462,7 @@ public partial class MainForm : KryptonForm
                 var names = KryptonPaletteFile.GetThemeNames(path);
                 if (names.Length == 0)
                 {
-                    throw new InvalidOperationException("The pack does not contain any named themes.");
+                    KryptonThrowHelper.InvalidOperationException("The pack does not contain any named themes.");
                 }
 
                 var themeName = names.FirstOrDefault(name =>
@@ -556,7 +556,7 @@ public partial class MainForm : KryptonForm
             || !KryptonPaletteFile.TryResolveDirectoryArchiveTheme(_filename, themeName, out var relativePath, out var wholeFile)
             || !wholeFile)
         {
-            throw new InvalidOperationException(
+            KryptonThrowHelper.InvalidOperationException(
                 @"This theme is stored inside a nested palette pack. Extract that archive file to a folder before the theme can be saved.");
         }
 
@@ -595,7 +595,7 @@ public partial class MainForm : KryptonForm
             var names = KryptonPaletteFile.GetThemeNames(path);
             if (names.Length == 0)
             {
-                throw new InvalidOperationException("The pack does not contain any named themes.");
+                KryptonThrowHelper.InvalidOperationException("The pack does not contain any named themes.");
             }
 
             if (names.Length > 1)

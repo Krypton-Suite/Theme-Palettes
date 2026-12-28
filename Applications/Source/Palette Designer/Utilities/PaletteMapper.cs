@@ -33,11 +33,11 @@ public static partial class PaletteMapper
     {
         if (palette == null)
         {
-            throw new ArgumentNullException(nameof(palette));
+            KryptonThrowHelper.ThrowArgumentNullException(nameof(palette));
         }
         if (string.IsNullOrWhiteSpace(propertyPath))
         {
-            throw new ArgumentNullException(nameof(propertyPath));
+            KryptonThrowHelper.ThrowArgumentNullException(nameof(propertyPath));
         }
 
         // Return cached delegate if present
@@ -211,7 +211,7 @@ public static partial class PaletteMapper
     {
         if (palette == null)
         {
-            ThrowHelper.ThrowArgumentNullException(nameof(palette));
+            KryptonThrowHelper.ThrowArgumentNullException(nameof(palette));
         }
 
         attemptedGrammar = new Dictionary<string, string?>();
@@ -315,12 +315,12 @@ public static partial class PaletteMapper
                     return c;
                 }
             }
-            throw new ArgumentException("Invalid property path: " + propertyPath);
+            KryptonThrowHelper.ThrowArgumentException("Invalid property path: " + propertyPath);
         }
 
         if (stateIndex < 1 || stateIndex + 1 >= parts.Length)
         {
-            throw new ArgumentException("Invalid property path: " + propertyPath);
+            KryptonThrowHelper.ThrowArgumentException("Invalid property path: " + propertyPath);
         }
 
         string styleKey = parts[stateIndex - 1];
@@ -335,7 +335,7 @@ public static partial class PaletteMapper
                 "Selected" => PaletteState.CheckedNormal, // grid row/element selected
                 "Active"   => PaletteState.Normal,
                 "Inactive" => PaletteState.Disabled,
-                _ => throw new ArgumentException("Invalid state segment: " + stateKeyRaw)
+                _ => throw new ArgumentException($"Invalid state segment: {stateKeyRaw}")
             };
         }
         string groupKey = parts[stateIndex + 1];
@@ -458,7 +458,9 @@ public static partial class PaletteMapper
                 return c;
             }
         }
-        throw new ArgumentException("Invalid property path: " + string.Join(".", parts));
+        KryptonThrowHelper.ThrowArgumentException("Invalid property path: " + string.Join(".", parts));
+
+        return Color.Empty;
     }
 
     // Reverse lookup cache: path -> enum
@@ -496,11 +498,11 @@ public static partial class PaletteMapper
     {
         if (palette == null)
         {
-            throw new ArgumentNullException(nameof(palette));
+            KryptonThrowHelper.ThrowArgumentNullException(nameof(palette));
         }
         if (string.IsNullOrWhiteSpace(propertyPath))
         {
-            throw new ArgumentNullException(nameof(propertyPath));
+            KryptonThrowHelper.ThrowArgumentNullException(nameof(propertyPath));
         }
 
         // Normalize Standalone and Common aliases
@@ -610,7 +612,7 @@ public static partial class PaletteMapper
     {
         if (palette == null)
         {
-            throw new ArgumentNullException(nameof(palette));
+            KryptonThrowHelper.ThrowArgumentNullException(nameof(palette));
         }
 
         string name = enumVal.ToString();
@@ -674,11 +676,11 @@ public static partial class PaletteMapper
     {
         if (root == null)
         {
-            throw new ArgumentNullException(nameof(root));
+            KryptonThrowHelper.ThrowArgumentNullException(nameof(root));
         }
         if (string.IsNullOrWhiteSpace(propertyPath))
         {
-            throw new ArgumentNullException(nameof(propertyPath));
+            KryptonThrowHelper.ThrowArgumentNullException(nameof(propertyPath));
         }
 
         // Special case for ButtonStyles.Standalone which maps to ButtonStandalone

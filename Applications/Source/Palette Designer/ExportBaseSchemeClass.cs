@@ -14,11 +14,11 @@ public partial class ExportBaseSchemeClass : KryptonForm
 
     public ExportBaseSchemeClass(KryptonCustomPaletteBase palette, string defaultClassName, SettingsManager settingsManager)
     {
-        _palette = palette ?? throw new ArgumentNullException(nameof(palette));
-        _settingsManager = settingsManager ?? throw new ArgumentNullException(nameof(settingsManager));
+        _palette = palette ?? KryptonThrowHelper.ThrowArgumentNullException(nameof(palette));
+        _settingsManager = settingsManager ?? KryptonThrowHelper.ThrowArgumentNullException(nameof(settingsManager));
         InitializeComponent();
         txtClassName!.Text = defaultClassName;
-        txtFileName!.Text = defaultClassName + ".cs";
+        txtFileName!.Text = defaultClassName + @".cs";
         txtFolder!.Text = _settingsManager.GetExportClassFolder();
 
         Load += ExportBaseSchemeClass_Load;
@@ -45,7 +45,7 @@ public partial class ExportBaseSchemeClass : KryptonForm
 
     private void BtnCreate_Click(object? sender, EventArgs e)
     {
-        string className = Utilities.IdentifierUtilities.SanitizeIdentifier(txtClassName!.Text);
+        string className = IdentifierUtilities.SanitizeIdentifier(txtClassName!.Text);
         if (string.IsNullOrWhiteSpace(className))
         {
             KryptonMessageBox.Show(this, "Invalid class name.");

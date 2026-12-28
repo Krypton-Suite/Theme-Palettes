@@ -19,7 +19,7 @@ internal static class PaletteSchemeColorExtensions
     {
         if (palette == null)
         {
-            throw new ArgumentNullException(nameof(palette));
+            KryptonThrowHelper.ThrowArgumentNullException(nameof(palette));
         }
 
         // Prefer native method if present
@@ -50,11 +50,11 @@ internal static class PaletteSchemeColorExtensions
     /// <summary>
     /// Updates a single scheme color on the supplied palette. Supports both built-in and reflection paths.
     /// </summary>
-    public static void SetSchemeColor(this PaletteBase palette, SchemeBaseColors colorEnum, Color newColor)
+    public static void SetSchemeColor(this PaletteBase? palette, SchemeBaseColors colorEnum, Color newColor)
     {
         if (palette == null)
         {
-            throw new ArgumentNullException(nameof(palette));
+            KryptonThrowHelper.ThrowArgumentNullException(nameof(palette));
         }
 
         // Prefer native method if present

@@ -274,7 +274,7 @@ public class MostRecentlyUsedDocumentsManager
     {
         if (parentMenuItem == null || onRecentFileClick == null || nameOfProgram == null || nameOfProgram.Length == 0 || nameOfProgram.Contains("\\"))
         {
-            throw new ArgumentException("Bad argument.");
+            KryptonThrowHelper.ThrowArgumentException("Bad argument.");
         }
 
         _parentMenuItem = parentMenuItem;
