@@ -1,7 +1,7 @@
 #region BSD License
 /*
  *  New BSD 3-Clause License (https://github.com/Krypton-Suite/Standard-Toolkit/blob/master/LICENSE)
- *  Modifications by Peter Wagner (aka Wagnerp), Simon Coghlan (aka Smurf-IV), Giduac, Ahmed Abdelhameed, tobitege et al. 2025 - 2025. All rights reserved.
+ *  Modifications by Peter Wagner (aka Wagnerp), Simon Coghlan (aka Smurf-IV), Giduac, Ahmed Abdelhameed, tobitege et al. 2025 - 2026. All rights reserved.
  */
 #endregion
 
@@ -47,7 +47,10 @@ public static class PropertyGridHelper
                                         .FirstOrDefault(mi => mi.Name == "OnPropertyValueChanged" &&
                                                         mi.GetParameters().Length == 2);
                         if (onChanged != null)
+                        {
                             onChanged.Invoke(gridView, new object[] { entry, true });
+                        }
+
                         break;
                     }
                 }

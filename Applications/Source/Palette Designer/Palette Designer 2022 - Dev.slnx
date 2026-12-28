@@ -11,16 +11,26 @@
   <Folder Name="/Solution Items/">
     <File Path=".editorconfig" />
   </Folder>
-  <Project Path="../../../../Standard-Toolkit/Source/Krypton Components/Krypton.Interop/Krypton.Interop.csproj" />
-  <Project Path="../../../../Standard-Toolkit/Source/Krypton Components/Krypton.Navigator/Krypton.Navigator 2022.csproj" />
-  <Project Path="../../../../Standard-Toolkit/Source/Krypton Components/Krypton.Ribbon/Krypton.Ribbon 2022.csproj">
-    <BuildType Solution="Canary|*" Project="Debug" />
-    <BuildType Solution="Installer|*" Project="Debug" />
-    <BuildType Solution="Nightly|*" Project="Debug" />
-    <BuildType Solution="Signed|*" Project="Debug" />
+  <Project Path="../../../../Standard-Toolkit/Source/Krypton Components/Core/Krypton.Navigator/Krypton.Navigator 2022.csproj">
+    <BuildType Solution="Preview|*" Project="Release" />
+    <BuildType Solution="Signed|*" Project="Release" />
   </Project>
-  <Project Path="../../../../Standard-Toolkit/Source/Krypton Components/Krypton.Toolkit/Krypton.Toolkit 2022.csproj" />
-  <Project Path="../../../../Standard-Toolkit/Source/Krypton Components/Krypton.Toolkit.Utilities/Krypton.Toolkit.Utilities.csproj" />
+  <Project Path="../../../../Standard-Toolkit/Source/Krypton Components/Core/Krypton.Ribbon/Krypton.Ribbon 2022.csproj">
+    <BuildType Solution="Preview|*" Project="Release" />
+    <BuildType Solution="Signed|*" Project="Release" />
+  </Project>
+  <Project Path="../../../../Standard-Toolkit/Source/Krypton Components/Core/Krypton.Toolkit/Krypton.Toolkit 2022.csproj">
+    <BuildType Solution="Preview|*" Project="Release" />
+    <BuildType Solution="Signed|*" Project="Release" />
+  </Project>
+  <Project Path="../../../../Standard-Toolkit/Source/Krypton Components/Shared/Krypton.Shared/Krypton.Shared.csproj">
+    <BuildType Solution="Preview|*" Project="Release" />
+    <BuildType Solution="Signed|*" Project="Release" />
+  </Project>
+  <Project Path="../../../../Standard-Toolkit/Source/Krypton Components/Utilities/Krypton.Toolkit.Utilities/Krypton.Toolkit.Utilities.csproj">
+    <BuildType Solution="Preview|*" Project="Release" />
+    <BuildType Solution="Signed|*" Project="Release" />
+  </Project>
   <Project Path="Palette Designer 2022.csproj">
     <BuildType Solution="Canary|*" Project="Debug" />
     <BuildType Solution="Installer|*" Project="Debug" />

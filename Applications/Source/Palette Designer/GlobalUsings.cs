@@ -1,7 +1,7 @@
-#region BSD License
+﻿#region BSD License
 /*
  *  New BSD 3-Clause License (https://github.com/Krypton-Suite/Standard-Toolkit/blob/master/LICENSE)
- *  Modifications by Peter Wagner (aka Wagnerp), Simon Coghlan (aka Smurf-IV), Giduac, Ahmed Abdelhameed, tobitege et al. 2017 - 2025. All rights reserved.
+ *  Modifications by Peter Wagner (aka Wagnerp), Simon Coghlan (aka Smurf-IV), Giduac, Ahmed Abdelhameed, tobitege et al. 2017 - 2026. All rights reserved.
  */
 #endregion
 
@@ -32,7 +32,8 @@ global using Cyotek.Windows.Forms;
 global using Krypton.Navigator;
 global using Krypton.Toolkit;
 global using Krypton.Toolkit.Utilities;
-global using Krypton.Interop;
+global using Krypton.Drawing;
+global using Krypton.Shared;
 global using PaletteDesigner.Pages;
 global using PaletteDesigner.Properties;
 global using PaletteDesigner.Utilities;

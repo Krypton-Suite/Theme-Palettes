@@ -4,7 +4,7 @@
  *  © Component Factory Pty Ltd, 2006 - 2016, (Version 4.5.0.0) All rights reserved.
  *
  *  New BSD 3-Clause License (https://github.com/Krypton-Suite/Standard-Toolkit/blob/master/LICENSE)
- *  Modifications by Peter Wagner (aka Wagnerp), Simon Coghlan (aka Smurf-IV), Giduac, Ahmed Abdelhameed, tobitege et al. 2017 - 2025. All rights reserved.
+ *  Modifications by Peter Wagner (aka Wagnerp), Simon Coghlan (aka Smurf-IV), Giduac, Ahmed Abdelhameed, tobitege et al. 2017 - 2026. All rights reserved.
  */
 #endregion
 
@@ -26,6 +26,7 @@ public partial class MainForm : KryptonForm
     private readonly SettingsManager _settingsManager = new();
     private SettingsControlPanel? _settingsControlPanel;
     private FormPaletteUpgradeTool? _paletteUpgradeToolForm;
+    private KryptonThemeCollectionEditor? _kthemeCollectionForm;
 
     // Undo stack for color edits
     private readonly Stack<(SchemeBaseColors EnumValue, Color OldColor)> _undoStack = new();
@@ -59,7 +60,7 @@ public partial class MainForm : KryptonForm
     // regex instance to detect full hex color strings (#RRGGBB or #AARRGGBB)
     private Regex _regexFilterBoxHexColor = new(@"^#(?:[0-9A-Fa-f]{6}|[0-9A-Fa-f]{8})$");
 
-    private Image _paletteDropperImage;
+    private Image? _paletteDropperImage;
     private readonly string? _startupPalettePath;
 
     /// <summary>
@@ -461,7 +462,7 @@ public partial class MainForm : KryptonForm
                 var names = KryptonPaletteFile.GetThemeNames(path);
                 if (names.Length == 0)
                 {
-                    throw new InvalidOperationException("The pack does not contain any named themes.");
+                    KryptonThrowHelper.InvalidOperationException("The pack does not contain any named themes.");
                 }
 
                 var themeName = names.FirstOrDefault(name =>
@@ -523,6 +524,12 @@ public partial class MainForm : KryptonForm
             return;
         }
 
+        if (File.Exists(_filename) && KryptonPaletteFile.IsDirectoryArchive(_filename))
+        {
+            SaveArchiveTheme();
+            return;
+        }
+
         if (File.Exists(_filename) && KryptonPaletteFile.IsCollection(_filename))
         {
             var themeName = _collectionThemeName ?? _palette.GetPaletteName();
@@ -542,6 +549,39 @@ public partial class MainForm : KryptonForm
         _palette.Export(_filename, true, false);
     }
 
+    private void SaveArchiveTheme()
+    {
+        var themeName = _collectionThemeName ?? _palette!.GetPaletteName();
+        if (string.IsNullOrWhiteSpace(themeName)
+            || !KryptonPaletteFile.TryResolveDirectoryArchiveTheme(_filename, themeName, out var relativePath, out var wholeFile)
+            || !wholeFile)
+        {
+            KryptonThrowHelper.InvalidOperationException(
+                @"This theme is stored inside a nested palette pack. Extract that archive file to a folder before the theme can be saved.");
+        }
+
+        var extension = Path.GetExtension(relativePath);
+        if (string.IsNullOrEmpty(extension))
+        {
+            extension = @"." + KryptonPaletteFile.Extension;
+        }
+
+        var temp = Path.Combine(Path.GetTempPath(), Guid.NewGuid().ToString(@"N") + extension);
+        try
+        {
+            KryptonThemePreview.AssignGeneratedThumbnail(_palette!);
+            _palette!.Export(temp, true, false);
+            KryptonPaletteFile.ReplaceDirectoryArchiveFile(_filename, relativePath, temp);
+        }
+        finally
+        {
+            if (File.Exists(temp))
+            {
+                File.Delete(temp);
+            }
+        }
+    }
+
     private bool TrySelectOpenPath(ref string path, ref string? preferredThemeName)
     {
         if (!string.IsNullOrEmpty(preferredThemeName))
@@ -555,7 +595,7 @@ public partial class MainForm : KryptonForm
             var names = KryptonPaletteFile.GetThemeNames(path);
             if (names.Length == 0)
             {
-                throw new InvalidOperationException("The pack does not contain any named themes.");
+                KryptonThrowHelper.InvalidOperationException("The pack does not contain any named themes.");
             }
 
             if (names.Length > 1)
@@ -763,6 +803,11 @@ public partial class MainForm : KryptonForm
         menuFile.DropDownItems.Insert(insertAt++, CreateFileMenuItem(@"Save as .kthemex...", MenuSaveAsKthemex_Click));
         menuFile.DropDownItems.Insert(insertAt++, CreateFileMenuItem(@"Extract to .kthemex...", MenuExtractKthemex_Click));
         menuFile.DropDownItems.Insert(insertAt++, new ToolStripSeparator());
+        menuFile.DropDownItems.Insert(insertAt++, CreateFileMenuItem(@"Upgrade .xml to .kthemex...", MenuUpgradeXmlToKthemex_Click));
+        menuFile.DropDownItems.Insert(insertAt++, CreateFileMenuItem(@"Upgrade folder .xml to .kthemex...", MenuUpgradeXmlFolderToKthemex_Click));
+        menuFile.DropDownItems.Insert(insertAt++, CreateFileMenuItem(@"Convert palette file...", MenuConvertPaletteFile_Click));
+        menuFile.DropDownItems.Insert(insertAt++, new ToolStripSeparator());
+        menuFile.DropDownItems.Insert(insertAt++, CreateFileMenuItem(@"New .ktheme collection...", MenuNewKthemeCollection_Click));
         menuFile.DropDownItems.Insert(insertAt++, CreateFileMenuItem(@"Add to .ktheme collection...", MenuAddToCollection_Click));
         menuFile.DropDownItems.Insert(insertAt++, CreateFileMenuItem(@"Create .ktheme collection from folder...", MenuCreateCollectionFromFolder_Click));
         menuFile.DropDownItems.Insert(insertAt++, CreateFileMenuItem(@"Switch theme...", MenuSwitchTheme_Click));
@@ -963,6 +1008,178 @@ public partial class MainForm : KryptonForm
         }
     }
 
+    private void UpgradeXmlToKthemex()
+    {
+        using var dialog = new KryptonOpenFileDialog
+        {
+            CheckFileExists = true,
+            CheckPathExists = true,
+            DefaultExt = KryptonPaletteFile.XmlExtension,
+            Filter = @"XML palette files (*.xml)|*.xml|All files (*.*)|*.*",
+            Title = @"Upgrade .xml to .kthemex"
+        };
+        SetPaletteDialogDirectory(dialog);
+
+        if (dialog.ShowDialog(this) != DialogResult.OK || string.IsNullOrWhiteSpace(dialog.FileName))
+        {
+            return;
+        }
+
+        Cursor = Cursors.WaitCursor;
+        Application.DoEvents();
+        string destination;
+        try
+        {
+            destination = KryptonPaletteFile.UpgradeXmlToKthemex(dialog.FileName);
+        }
+        catch (Exception ex)
+        {
+            KryptonMessageBox.Show(this, ex.Message, @"Upgrade .xml to .kthemex",
+                KryptonMessageBoxButtons.OK, KryptonMessageBoxIcon.Error);
+            return;
+        }
+        finally
+        {
+            Cursor = Cursors.Default;
+        }
+
+        OfferToOpenPaletteFile(
+            destination,
+            @"Upgrade .xml to .kthemex",
+            $"Upgraded to '{Path.GetFileName(destination)}'. The source .xml was left in place."
+            + "\n\nOpen the new .kthemex?");
+    }
+
+    private void UpgradeXmlFolderToKthemex()
+    {
+        var directory = BrowsePaletteFolder(@"Upgrade folder .xml to .kthemex");
+        if (string.IsNullOrWhiteSpace(directory))
+        {
+            return;
+        }
+
+        var folder = directory!;
+        Cursor = Cursors.WaitCursor;
+        Application.DoEvents();
+        try
+        {
+            var result = KryptonPaletteFile.UpgradeXmlToKthemexFromDirectory(folder, searchSubdirectories: true);
+            var icon = result.ErrorCount > 0
+                ? KryptonMessageBoxIcon.Warning
+                : KryptonMessageBoxIcon.Information;
+            KryptonMessageBox.Show(this, result.ToSummaryString(), @"Upgrade folder .xml to .kthemex",
+                KryptonMessageBoxButtons.OK, icon);
+        }
+        catch (Exception ex)
+        {
+            KryptonMessageBox.Show(this, ex.Message, @"Upgrade folder .xml to .kthemex",
+                KryptonMessageBoxButtons.OK, KryptonMessageBoxIcon.Error);
+        }
+        finally
+        {
+            Cursor = Cursors.Default;
+        }
+    }
+
+    private void ConvertPaletteFile()
+    {
+        using var openDialog = new KryptonOpenFileDialog
+        {
+            CheckFileExists = true,
+            CheckPathExists = true,
+            DefaultExt = KryptonPaletteFile.XmlExtension,
+            Filter = KryptonPaletteFile.DialogFilter,
+            FilterIndex = 3,
+            Title = @"Convert palette from"
+        };
+        SetPaletteDialogDirectory(openDialog);
+        if (openDialog.ShowDialog(this) != DialogResult.OK || string.IsNullOrWhiteSpace(openDialog.FileName))
+        {
+            return;
+        }
+
+        var sourcePath = openDialog.FileName;
+        using var saveDialog = new KryptonSaveFileDialog
+        {
+            OverwritePrompt = true,
+            DefaultExt = KryptonPaletteFile.Extension,
+            Filter = KryptonPaletteFile.DialogFilter,
+            Title = @"Convert palette to",
+            FileName = Path.GetFileNameWithoutExtension(sourcePath) + @"." + KryptonPaletteFile.Extension,
+            InitialDirectory = Path.GetDirectoryName(sourcePath)
+        };
+        if (saveDialog.ShowDialog(this) != DialogResult.OK || string.IsNullOrWhiteSpace(saveDialog.FileName))
+        {
+            return;
+        }
+
+        var destinationPath = saveDialog.FileName;
+        var destinationIsKthemex = string.Equals(
+            Path.GetExtension(destinationPath),
+            @"." + KryptonPaletteFile.Extension,
+            StringComparison.OrdinalIgnoreCase);
+
+        Cursor = Cursors.WaitCursor;
+        Application.DoEvents();
+        string destination;
+        try
+        {
+            if (KryptonPaletteFile.IsLegacyXmlExtension(sourcePath) && destinationIsKthemex)
+            {
+                destination = KryptonPaletteFile.UpgradeXmlToKthemex(sourcePath, destinationPath);
+            }
+            else
+            {
+                destination = KryptonPaletteFile.Convert(sourcePath, destinationPath);
+            }
+        }
+        catch (Exception ex)
+        {
+            KryptonMessageBox.Show(this, ex.Message, @"Convert palette file",
+                KryptonMessageBoxButtons.OK, KryptonMessageBoxIcon.Error);
+            return;
+        }
+        finally
+        {
+            Cursor = Cursors.Default;
+        }
+
+        OfferToOpenPaletteFile(
+            destination,
+            @"Convert palette file",
+            $"Converted to '{Path.GetFileName(destination)}'."
+            + "\n\nOpen the converted palette?");
+    }
+
+    private void OfferToOpenPaletteFile(string path, string title, string message)
+    {
+        var open = KryptonMessageBox.Show(this, message, title,
+            KryptonMessageBoxButtons.YesNo, KryptonMessageBoxIcon.Question);
+        if (open != DialogResult.Yes)
+        {
+            return;
+        }
+
+        if (!ConfirmDiscardOrSave())
+        {
+            return;
+        }
+
+        TryOpenPaletteFile(path, addToRecentList: true);
+    }
+
+    private void SetPaletteDialogDirectory(FileDialogWrapper dialog)
+    {
+        if (_loaded && File.Exists(_filename))
+        {
+            var directory = Path.GetDirectoryName(_filename);
+            if (!string.IsNullOrWhiteSpace(directory))
+            {
+                dialog.InitialDirectory = directory;
+            }
+        }
+    }
+
     private void ExtractToKthemex()
     {
         if (_palette == null)
@@ -1003,6 +1220,121 @@ public partial class MainForm : KryptonForm
         {
             Cursor = Cursors.Default;
         }
+    }
+
+    private void NewKthemeCollection()
+    {
+        if (_palette == null)
+        {
+            return;
+        }
+
+        var themeName = _palette.GetPaletteName();
+        if (string.IsNullOrWhiteSpace(themeName))
+        {
+            themeName = _collectionThemeName;
+        }
+
+        if (string.IsNullOrWhiteSpace(themeName) && _loaded && !string.IsNullOrWhiteSpace(_filename))
+        {
+            themeName = Path.GetFileNameWithoutExtension(_filename);
+        }
+
+        var collectionThemeName = string.IsNullOrWhiteSpace(themeName)
+                                  || string.Equals(themeName, "(New Palette)", StringComparison.OrdinalIgnoreCase)
+            ? @"Theme"
+            : themeName!;
+        _palette.SetPaletteName(collectionThemeName);
+
+        using var dialog = new KryptonSaveFileDialog
+        {
+            OverwritePrompt = true,
+            CheckFileExists = false,
+            DefaultExt = KryptonPaletteFile.BinaryExtension,
+            Filter = @"Krypton theme containers (*.ktheme)|*.ktheme|All files (*.*)|*.*",
+            Title = @"New .ktheme collection",
+            FileName = Path.ChangeExtension(collectionThemeName, KryptonPaletteFile.BinaryExtension)
+        };
+        if (_loaded && File.Exists(_filename))
+        {
+            dialog.InitialDirectory = Path.GetDirectoryName(_filename);
+        }
+
+        if (dialog.ShowDialog(this) != DialogResult.OK || string.IsNullOrWhiteSpace(dialog.FileName))
+        {
+            return;
+        }
+
+        var collectionPath = dialog.FileName;
+        var replaceExisting = false;
+        if (File.Exists(collectionPath) && KryptonPaletteFile.IsCollection(collectionPath))
+        {
+            var names = KryptonPaletteFile.GetThemeNames(collectionPath);
+            if (names.Any(name => string.Equals(name, collectionThemeName, StringComparison.OrdinalIgnoreCase)))
+            {
+                var replace = KryptonMessageBox.Show(this,
+                    $"'{collectionThemeName}' is already in '{Path.GetFileName(collectionPath)}'. Replace it?",
+                    @"New .ktheme collection",
+                    KryptonMessageBoxButtons.YesNo,
+                    KryptonMessageBoxIcon.Question);
+                if (replace != DialogResult.Yes)
+                {
+                    return;
+                }
+
+                replaceExisting = true;
+            }
+        }
+
+        Cursor = Cursors.WaitCursor;
+        Application.DoEvents();
+        try
+        {
+            KryptonThemePreview.AssignGeneratedThumbnail(_palette);
+            var fullPath = KryptonPaletteFile.AddToCollection(collectionPath, _palette, replaceExisting);
+            EnsureCollectionDisplayName(fullPath);
+            _filename = fullPath;
+            _loaded = true;
+            _collectionThemeName = collectionThemeName;
+            _dirty = false;
+            UpdateTitleBar();
+            _recentlyUsedDocumentsManager.AddRecentFile(fullPath);
+            KryptonMessageBox.Show(this,
+                $"Created '{Path.GetFileName(fullPath)}' with theme '{collectionThemeName}'.",
+                @"New .ktheme collection",
+                KryptonMessageBoxButtons.OK,
+                KryptonMessageBoxIcon.Information);
+        }
+        catch (Exception ex)
+        {
+            KryptonMessageBox.Show(this, ex.Message, @"New .ktheme collection",
+                KryptonMessageBoxButtons.OK, KryptonMessageBoxIcon.Error);
+        }
+        finally
+        {
+            Cursor = Cursors.Default;
+        }
+    }
+
+    private static void EnsureCollectionDisplayName(string collectionPath)
+    {
+        if (!KryptonPaletteFile.IsCollection(collectionPath))
+        {
+            return;
+        }
+
+        if (!string.IsNullOrWhiteSpace(KryptonPaletteFile.GetCollectionName(collectionPath)))
+        {
+            return;
+        }
+
+        var displayName = Path.GetFileNameWithoutExtension(collectionPath);
+        if (string.IsNullOrWhiteSpace(displayName))
+        {
+            return;
+        }
+
+        KryptonPaletteFile.SetCollectionName(collectionPath, displayName);
     }
 
     private void AddCurrentToCollection()
@@ -1123,7 +1455,7 @@ public partial class MainForm : KryptonForm
         {
             KryptonPaletteFile.ExportCollectionFromDirectory(dialog.FileName, folder);
             var open = KryptonMessageBox.Show(this,
-                $"Created '{Path.GetFileName(dialog.FileName)}' from '{folder}'.\n\nOpen a theme from the new collection?",
+                $"Created '{Path.GetFileName(dialog.FileName)}' as a version 2 archive of the original files in '{folder}'.\n\nOpen a theme from the new archive?",
                 @"Create .ktheme collection",
                 KryptonMessageBoxButtons.YesNo,
                 KryptonMessageBoxIcon.Question);
@@ -1203,21 +1535,116 @@ public partial class MainForm : KryptonForm
             path = _filename;
         }
 
-        KryptonPaletteCollectionEditor.Show(this, path);
+        var editor = _kthemeCollectionForm;
+        if (editor == null || editor.IsDisposed)
+        {
+            editor = new KryptonThemeCollectionEditor();
+            editor.ThemeEditRequested += KthemeCollectionForm_ThemeEditRequested;
+            editor.ThemeRemoved += KthemeCollectionForm_ThemeRemoved;
+            editor.Closed += KthemeCollectionForm_Closed;
+            _kthemeCollectionForm = editor;
+            editor.ShowCollection(path);
+            editor.Show(this);
+            return;
+        }
 
-        if (path == null || !File.Exists(path) || string.IsNullOrEmpty(_collectionThemeName) || _dirty)
+        editor.ShowCollection(path);
+        editor.Show(this);
+    }
+
+    private void KthemeCollectionForm_ThemeEditRequested(object? sender, KryptonThemeCollectionEditEventArgs e)
+    {
+        if (!ConfirmDiscardOrSave())
+        {
+            e.Cancel = true;
+            return;
+        }
+
+        if (!TryOpenPaletteFile(e.CollectionPath, addToRecentList: true, preferredThemeName: e.ThemeName, skipThemePrompt: true))
+        {
+            e.Cancel = true;
+        }
+    }
+
+    private void KthemeCollectionForm_ThemeRemoved(object? sender, KryptonThemeCollectionRemovedEventArgs e)
+    {
+        if (KryptonPaletteFile.IsDirectoryArchive(e.CollectionPath))
+        {
+            NotifyArchiveFileRemoved(e.CollectionPath);
+            return;
+        }
+
+        NotifyCollectionThemeRemoved(e.CollectionPath, e.ThemeName);
+    }
+
+    private void KthemeCollectionForm_Closed(object? sender, EventArgs e)
+    {
+        var path = _kthemeCollectionForm?.CollectionPath;
+        _kthemeCollectionForm = null;
+        NoteMissingCollectionTheme(path);
+    }
+
+    internal void NotifyArchiveFileRemoved(string archivePath)
+    {
+        if (!_loaded
+            || string.IsNullOrEmpty(_collectionThemeName)
+            || !SamePath(_filename, archivePath))
         {
             return;
         }
 
-        if (!KryptonPaletteFile.IsCollection(path))
+        if (KryptonPaletteFile.TryResolveDirectoryArchiveTheme(archivePath, _collectionThemeName!, out _, out _))
+        {
+            return;
+        }
+
+        KryptonMessageBox.Show(this,
+            $"Theme '{_collectionThemeName}' is no longer in the archive.",
+            @"Edit .ktheme collection",
+            KryptonMessageBoxButtons.OK,
+            KryptonMessageBoxIcon.Information);
+        _collectionThemeName = null;
+        UpdateTitleBar();
+    }
+
+    internal void NotifyCollectionThemeRemoved(string collectionPath, string themeName)
+    {
+        if (!_loaded
+            || string.IsNullOrEmpty(_collectionThemeName)
+            || !SamePath(_filename, collectionPath)
+            || !string.Equals(_collectionThemeName, themeName, StringComparison.OrdinalIgnoreCase))
+        {
+            return;
+        }
+
+        KryptonMessageBox.Show(this,
+            $"Theme '{_collectionThemeName}' is no longer in the collection.",
+            @"Edit .ktheme collection",
+            KryptonMessageBoxButtons.OK,
+            KryptonMessageBoxIcon.Information);
+        _collectionThemeName = null;
+        UpdateTitleBar();
+    }
+
+    private void NoteMissingCollectionTheme(string? path)
+    {
+        if (string.IsNullOrWhiteSpace(path)
+            || !File.Exists(path)
+            || string.IsNullOrEmpty(_collectionThemeName)
+            || _dirty
+            || !SamePath(_filename, path!))
+        {
+            return;
+        }
+
+        if (!KryptonPaletteFile.IsCollection(path!))
         {
             _collectionThemeName = null;
             UpdateTitleBar();
             return;
         }
 
-        var names = KryptonPaletteFile.GetThemeNames(path);
+        var names = KryptonPaletteFile.GetThemeNames(path!);
         if (!names.Any(name => string.Equals(name, _collectionThemeName, StringComparison.OrdinalIgnoreCase)))
         {
             KryptonMessageBox.Show(this,
@@ -1230,7 +1657,19 @@ public partial class MainForm : KryptonForm
             return;
         }
 
-        TryOpenPaletteFile(path, addToRecentList: false, preferredThemeName: _collectionThemeName);
+        TryOpenPaletteFile(path!, addToRecentList: false, preferredThemeName: _collectionThemeName, skipThemePrompt: true);
+    }
+
+    private static bool SamePath(string left, string right)
+    {
+        try
+        {
+            return string.Equals(Path.GetFullPath(left), Path.GetFullPath(right), StringComparison.OrdinalIgnoreCase);
+        }
+        catch (Exception)
+        {
+            return string.Equals(left, right, StringComparison.OrdinalIgnoreCase);
+        }
     }
 
     /// <summary>
@@ -1835,6 +2274,26 @@ public partial class MainForm : KryptonForm
 
     private void MenuExtractKthemex_Click(object? sender, EventArgs e) => ExtractToKthemex();
 
+    private void MenuUpgradeXmlToKthemex_Click(object? sender, EventArgs e)
+    {
+        UpgradeXmlToKthemex();
+    }
+
+    private void MenuUpgradeXmlFolderToKthemex_Click(object? sender, EventArgs e)
+    {
+        UpgradeXmlFolderToKthemex();
+    }
+
+    private void MenuConvertPaletteFile_Click(object? sender, EventArgs e)
+    {
+        ConvertPaletteFile();
+    }
+
+    private void MenuNewKthemeCollection_Click(object? sender, EventArgs e)
+    {
+        NewKthemeCollection();
+    }
+
     private void MenuOpenPaletteFolder_Click(object? sender, EventArgs e) => OpenPaletteFolder();
 
     private void MenuAddToCollection_Click(object? sender, EventArgs e) => AddCurrentToCollection();
@@ -2143,7 +2602,9 @@ public partial class MainForm : KryptonForm
     private void CopyColorsFromBasePalette()
     {
         if (_palette?.BasePalette == null)
+        {
             return;
+        }
 
         try
         {
@@ -2377,7 +2838,11 @@ public partial class MainForm : KryptonForm
     private void propertyGrid_PropertyValueChanged(object s, PropertyValueChangedEventArgs e)
     {
         // Map edited property back to SchemeBaseColors enum and apply it
-        if (e.ChangedItem == null) return;
+        if (e.ChangedItem == null)
+        {
+            return;
+        }
+
         string path = GetGridItemFullPath(e.ChangedItem);
         // Strip designer root prefixes that are not part of the palette object graph used by the mapper
         const string rootPrefix = "KryptonCustomPaletteBase.";
@@ -2532,7 +2997,11 @@ public partial class MainForm : KryptonForm
             // Fallback – linear search (should be rare)
             foreach (DataGridViewRow row in colorTableGrid.Rows)
             {
-                if (row.IsNewRow) continue;
+                if (row.IsNewRow)
+                {
+                    continue;
+                }
+
                 if (row.Cells.Count > 1 && row.Cells[1].Value?.ToString() == enumVal.ToString())
                 {
                     ApplyColorToRow(row, color);
@@ -2562,7 +3031,10 @@ public partial class MainForm : KryptonForm
     {
         // Treat empty or fully transparent colors as no value
         if (c.IsEmpty || c.A == 0)
+        {
             return string.Empty;
+        }
+
         return _displayRgb
             ? $"{c.R};{c.G};{c.B}"
             : $"#{c.R:X2}{c.G:X2}{c.B:X2}";
@@ -2928,7 +3400,9 @@ public partial class MainForm : KryptonForm
     {
         // Always allow control keys
         if (char.IsControl(e.KeyChar))
+        {
             return;
+        }
 
         if (filterByNameButton.Checked)
         {
@@ -2950,12 +3424,18 @@ public partial class MainForm : KryptonForm
         }
 
         if (char.IsDigit(e.KeyChar) || e.KeyChar == ';' || e.KeyChar == ',')
+        {
             return;
+        }
+
         if (e.KeyChar == '#')
         {
             // Only allow '#' as first char and only one occurrence
             if (fastFilterTextBox.SelectionStart == 0 && !fastFilterTextBox.Text.Contains('#'))
+            {
                 return;
+            }
+
             e.Handled = true;
             return;
         }
@@ -3082,7 +3562,9 @@ public partial class MainForm : KryptonForm
         // Skip rows with no displayed color text (e.g., transparent)
         var cellText = row.Cells[2].Value?.ToString() ?? string.Empty;
         if (string.IsNullOrEmpty(cellText))
+        {
             return false;
+        }
 
         // If input is a full RGB or hex spec, parse and compare against the swatch
         if (_regexFilterBoxFontColor.IsMatch(input) ||
@@ -3701,7 +4183,10 @@ public partial class MainForm : KryptonForm
         while (item != null)
         {
             if (item.Label != null)
+            {
                 labels.Push(item.Label);
+            }
+
             item = item.Parent!;
         }
 

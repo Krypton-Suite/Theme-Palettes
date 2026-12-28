@@ -1,7 +1,7 @@
 #region BSD License
 /*
  *  New BSD 3-Clause License (https://github.com/Krypton-Suite/Standard-Toolkit/blob/master/LICENSE)
- *  Modifications by Peter Wagner (aka Wagnerp), Simon Coghlan (aka Smurf-IV), Giduac, Ahmed Abdelhameed, tobitege et al. 2025 - 2025. All rights reserved.
+ *  Modifications by Peter Wagner (aka Wagnerp), Simon Coghlan (aka Smurf-IV), Giduac, Ahmed Abdelhameed, tobitege et al. 2025 - 2026. All rights reserved.
  */
 #endregion
 
@@ -30,7 +30,10 @@ public static class PaletteMappingCache
 
     public static void Regenerate(PaletteBase palette)
     {
-        if (palette is null) throw new ArgumentNullException(nameof(palette));
+        if (palette is null)
+        {
+            KryptonThrowHelper.ThrowArgumentNullException(nameof(palette));
+        }
 
         _map.Clear();
         foreach (SchemeBaseColors e in Enum.GetValues(typeof(SchemeBaseColors)))
@@ -57,9 +60,16 @@ public static class PaletteMappingCache
     {
         try
         {
-            if (!File.Exists(_cachePath)) return false;
+            if (!File.Exists(_cachePath))
+            {
+                return false;
+            }
+
             var doc = XDocument.Load(_cachePath);
-            if (doc.Root?.Attribute("version")?.Value != "1") return false;
+            if (doc.Root?.Attribute("version")?.Value != "1")
+            {
+                return false;
+            }
 
             _map.Clear();
             foreach (var el in doc.Root!.Elements("Entry"))

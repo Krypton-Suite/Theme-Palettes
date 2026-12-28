@@ -42,18 +42,19 @@
        NuGet packages are used only when the toolkit working tree is not cloned beside Theme-Palettes.
        #2117 APIs such as KryptonPaletteFile ship in alpha/nightly Toolkit builds before Canary packages. -->
   <PropertyGroup>
-    <_SiblingToolkitProject>..\..\..\..\Standard-Toolkit\Source\Krypton Components\Krypton.Toolkit\Krypton.Toolkit 2022.csproj</_SiblingToolkitProject>
+    <_SiblingToolkitProject>..\..\..\..\Standard-Toolkit\Source\Krypton Components\Core\Krypton.Toolkit\Krypton.Toolkit 2022.csproj</_SiblingToolkitProject>
   </PropertyGroup>
 
   <Choose>
     <When Condition="Exists('$(_SiblingToolkitProject)')">
       <ItemGroup>
-        <ProjectReference Include="..\..\..\..\Standard-Toolkit\Source\Krypton Components\Krypton.Interop\Krypton.Interop.csproj" />
-        <ProjectReference Include="..\..\..\..\Standard-Toolkit\Source\Krypton Components\Krypton.Navigator\Krypton.Navigator 2022.csproj" />
-        <ProjectReference Include="..\..\..\..\Standard-Toolkit\Source\Krypton Components\Krypton.Ribbon\Krypton.Ribbon 2022.csproj" />
-        <ProjectReference Include="..\..\..\..\Standard-Toolkit\Source\Krypton Components\Krypton.Toolkit\Krypton.Toolkit 2022.csproj" />
-        <ProjectReference Include="..\..\..\..\Standard-Toolkit\Source\Krypton Components\Krypton.Themes\Krypton.Themes.csproj" />
-        <ProjectReference Include="..\..\..\..\Standard-Toolkit\Source\Krypton Components\Krypton.Toolkit.Utilities\Krypton.Toolkit.Utilities.csproj" />
+        <ProjectReference Include="..\..\..\..\Standard-Toolkit\Source\Krypton Components\Shared\Krypton.Shared\Krypton.Shared.csproj" />
+        <ProjectReference Include="..\..\..\..\Standard-Toolkit\Source\Krypton Components\Core\Krypton.Navigator\Krypton.Navigator 2022.csproj" />
+        <ProjectReference Include="..\..\..\..\Standard-Toolkit\Source\Krypton Components\Core\Krypton.Ribbon\Krypton.Ribbon 2022.csproj" />
+        <ProjectReference Include="..\..\..\..\Standard-Toolkit\Source\Krypton Components\Core\Krypton.Toolkit\Krypton.Toolkit 2022.csproj" />
+        <ProjectReference Include="..\..\..\..\Standard-Toolkit\Source\Krypton Components\Shared\Krypton.Themes\Krypton.Themes.csproj" />
+        <ProjectReference Include="..\..\..\..\Standard-Toolkit\Source\Krypton Components\Utilities\Krypton.Toolkit.Utilities\Krypton.Toolkit.Utilities.csproj" />
+        <ProjectReference Include="..\..\..\..\Standard-Toolkit\Source\Krypton Components\Utilities\Krypton.Drawing\Krypton.Drawing.csproj" />
       </ItemGroup>
     </When>
     <Otherwise>
