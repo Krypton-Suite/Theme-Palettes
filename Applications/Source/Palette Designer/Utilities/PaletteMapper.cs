@@ -1,7 +1,7 @@
 #region BSD License
 /*
  *  New BSD 3-Clause License (https://github.com/Krypton-Suite/Standard-Toolkit/blob/master/LICENSE)
- *  Modifications by Peter Wagner (aka Wagnerp), Simon Coghlan (aka Smurf-IV), Giduac, Ahmed Abdelhameed, tobitege et al. 2025 - 2025. All rights reserved.
+ *  Modifications by Peter Wagner (aka Wagnerp), Simon Coghlan (aka Smurf-IV), Giduac, Ahmed Abdelhameed, tobitege et al. 2025 - 2026. All rights reserved.
  */
 #endregion
 
@@ -207,11 +207,11 @@ public static partial class PaletteMapper
     /// <returns>
     /// Collection of enum names that remain unresolved.
     /// </returns>
-    public static IReadOnlyCollection<string> GetMissingEnums(PaletteBase palette, out Dictionary<string, string?> attemptedGrammar)
+    public static IReadOnlyCollection<string> GetMissingEnums(PaletteBase? palette, out Dictionary<string, string?> attemptedGrammar)
     {
         if (palette == null)
         {
-            throw new ArgumentNullException(nameof(palette));
+            ThrowHelper.ThrowArgumentNullException(nameof(palette));
         }
 
         attemptedGrammar = new Dictionary<string, string?>();
